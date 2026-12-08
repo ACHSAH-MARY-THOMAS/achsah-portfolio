@@ -5,3 +5,9 @@ certificates/
 node_modules/
 .vercel/
 *.bak
+video/
+img/hero-character-cutout.png
+img/hero-cutout.png
+img/showreel-poster.png
+img/mini/walk_hero.gif
+img/mini/walk_suit.gif
