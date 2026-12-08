@@ -27,24 +27,41 @@ async function readJsonBody(req) {
 async function resolveChatId(token) {
   const configured = (process.env.TELEGRAM_CHAT_ID || "").trim();
   if (configured) {
-    return configured;
+    return { chatId: configured, reason: "" };
   }
   const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates`, {
     method: "GET",
   });
   if (!res.ok) {
-    return "";
+    return {
+      chatId: "",
+      reason: res.status === 401 || res.status === 404
+        ? "Invalid TELEGRAM_BOT_TOKEN configured on server"
+        : `Telegram API error (${res.status})`,
+    };
   }
   const data = await res.json();
   const updates = Array.isArray(data.result) ? data.result : [];
   for (let i = updates.length - 1; i >= 0; i -= 1) {
-    const msg = updates[i].message || updates[i].edited_message || {};
-    const cid = msg.chat && msg.chat.id;
+    const u = updates[i] || {};
+    const msg =
+      u.message ||
+      u.edited_message ||
+      u.channel_post ||
+      u.edited_channel_post ||
+      u.my_chat_member ||
+      u.chat_member ||
+      (u.callback_query && u.callback_query.message) ||
+      {};
+    const cid = (msg.chat && msg.chat.id) || (u.my_chat_member && u.my_chat_member.from && u.my_chat_member.from.id);
     if (cid !== undefined && cid !== null) {
-      return String(cid);
+      return { chatId: String(cid), reason: "" };
     }
   }
-  return "";
+  return {
+    chatId: "",
+    reason: "Open your bot on Telegram, tap Message, and send hi (or set TELEGRAM_CHAT_ID)",
+  };
 }
 
 module.exports = async function handler(req, res) {
@@ -82,11 +99,11 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const chatId = await resolveChatId(token);
+    const { chatId, reason } = await resolveChatId(token);
     if (!chatId) {
       return res.status(502).json({
         ok: false,
-        error: "Open your bot on Telegram and press Start first",
+        error: reason || "Open your bot on Telegram and press Start first",
       });
     }
 
