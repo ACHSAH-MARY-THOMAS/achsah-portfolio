@@ -3,9 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "Portfolio of Achsah Mary Thomas with Vercel serverless contact relay",
-  "engines": {
-    "node": "22.x"
-  },
   "scripts": {
     "dev": "vercel dev",
     "deploy": "vercel --prod"
