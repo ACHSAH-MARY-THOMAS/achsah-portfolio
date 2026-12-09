@@ -130,9 +130,10 @@ module.exports = async function handler(req, res) {
 
     const tgData = await tgRes.json().catch(() => ({}));
     if (!tgRes.ok || !tgData.ok) {
+      const detail = typeof tgData.description === "string" ? tgData.description : "Relay service rejected the message";
       return res
         .status(502)
-        .json({ ok: false, error: "Relay service rejected the message" });
+        .json({ ok: false, error: detail });
     }
 
     return res.status(200).json({ ok: true, delivered: true });
